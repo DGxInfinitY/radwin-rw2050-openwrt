@@ -147,6 +147,7 @@ Because the RJ45 PoE jack is the only external connector on the waterproof housi
      4. **Handling `ULCBoot`'s SWU Rollback Counter (`rdw_do_swu=1`):** When stock SWU switches banks, it sets `rdw_do_swu=1` and `rdw_boot_attempts=2`. `ULCBoot` decrements `rdw_boot_attempts` on each boot and automatically rolls back to Bank 1 unless the newly booted OS clears `rdw_do_swu=0` and `rdw_boot_status=0` in `0:APPSBLENV` (`fw_setenv`) — which OpenWrt can easily do on first boot via `/etc/uci-defaults/` if flashed via SWU.
 
 Because tapping the 3 back-side gold UART pads with pogo-pins takes ~15 seconds, requires zero proprietary vendor keys, and works even on password-locked surplus radios, **UART (`dddas`) + TFTP over RJ45 PoE** is our recommended, legally clean open-source install path.
+If you'd like to poke around further, see here: ['dump'](https://github.com/DGxInfinitY/radwin-rw2050-stock-dump)
 
 ---
 
@@ -212,11 +213,6 @@ Clean compiled binaries (zero `kern.err`, verified live on `RW-2050-6HC5` Bank 2
 
 ---
 
-## Regulatory Compliance (United States / FCC)
-
-Encrypted links (such as **Reticulum**, which uses Curve25519 encryption by default) must operate exclusively in **FCC Part 15 unlicensed bands — specifically 5 GHz U-NII-3 (`5725–5850 MHz`, channels 149–165)** — obeying regional EIRP limits for point-to-point directional antennas. Do not transmit encrypted traffic on FCC Part 97 amateur-only allocations.
-
----
 
 ## Disclaimer
 
