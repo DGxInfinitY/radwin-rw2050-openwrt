@@ -1,0 +1,30 @@
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Local agent context & personal workspace notes
+GEMINI.md
+
+# Raw unedited board photos (contain EXIF/GPS & unit barcode stickers)
+board-photos/
+
+# Compiled release binaries (publish as GitHub Release assets, not in git history)
+release/
+
+# Proprietary vendor firmware dumps & unit-specific private data — NEVER commit!
+boot/
+rootfs/
+rootfs_data/
+app1/
+rdw_common/
+kernel1/
+device-tree/
+radwin.dts
+HARDWARE_MAP.md
+*.bin
+*.rbf
+*.rpd
+*.log
+*.log.old
+*.tgz
+*.tar.gz

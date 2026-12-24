@@ -1,0 +1,301 @@
+// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
+/*
+ * Device Tree Source for RADWIN RW-2050-6HC5 (IPQ4029 5 GHz SU/Alpha)
+ */
+
+#include "qcom-ipq4019.dtsi"
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/soc/qcom,tcsr.h>
+
+/ {
+	model = "RADWIN RW-2050-6HC5";
+	compatible = "radwin,rw2050-6hc5", "qcom,ipq4019";
+
+	aliases {
+		ethernet0 = &gmac;
+		serial0 = &blsp1_uart1;
+		serial1 = &blsp1_uart2;
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+
+	memory {
+		device_type = "memory";
+		reg = <0x80000000 0x20000000>;
+	};
+
+	reserved-memory {
+		ranges;
+
+		rsvd1@87000000 {
+			/* Reserved for TrustZone / SMEM (matches ULCBoot fdt_high) */
+			reg = <0x87000000 0x500000>;
+			no-map;
+		};
+
+		wifi_dump@87500000 {
+			reg = <0x87500000 0x600000>;
+			no-map;
+		};
+
+		rsvd2@87b00000 {
+			/* Stops at 0x87e00000 to avoid overlapping smem@87e00000 & tz@87e80000 in qcom-ipq4019.dtsi */
+			reg = <0x87b00000 0x300000>;
+			no-map;
+		};
+	};
+
+	pps {
+		compatible = "pps-gpio";
+		gpios = <&tlmm 10 GPIO_ACTIVE_HIGH>;
+		status = "okay";
+	};
+
+	soc {
+		counter@4a1000 {
+			compatible = "qcom,qca-gcnt";
+			reg = <0x4a1000 0x4>;
+		};
+
+		tcsr@1949000 {
+			compatible = "qcom,tcsr";
+			reg = <0x1949000 0x100>;
+			qcom,wifi_glb_cfg = <TCSR_WIFI_GLB_CFG>;
+		};
+
+		ess_tcsr@1953000 {
+			compatible = "qcom,tcsr";
+			reg = <0x1953000 0x1000>;
+			qcom,ess-interface-select = <TCSR_ESS_PSGMII>;
+		};
+
+		tcsr@1957000 {
+			compatible = "qcom,tcsr";
+			reg = <0x1957000 0x100>;
+			qcom,wifi_noc_memtype_m0_m2 = <TCSR_WIFI_NOC_MEMTYPE_M0_M2>;
+		};
+	};
+};
+
+&watchdog {
+	status = "okay";
+};
+
+&prng {
+	status = "okay";
+};
+
+&crypto {
+	status = "okay";
+};
+
+&cryptobam {
+	status = "okay";
+};
+
+&blsp_dma {
+	status = "okay";
+};
+
+&qpic_bam {
+	status = "okay";
+};
+
+&blsp1_uart1 {
+	/* Console UART (/dev/ttyMSM0, 115200 8N1) */
+	pinctrl-0 = <&serial_0_pins>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&blsp1_uart2 {
+	/* Telit Altair multi-GNSS UART (/dev/ttyMSM1, 115200 8N1) */
+	pinctrl-0 = <&serial_1_pins>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&tlmm {
+	mdio_pins: mdio_pinmux {
+		mux_1 {
+			pins = "gpio6";
+			function = "mdio";
+			bias-pull-up;
+		};
+
+		mux_2 {
+			pins = "gpio7";
+			function = "mdc";
+			bias-pull-up;
+		};
+	};
+
+	serial_0_pins: serial_0_pinmux {
+		mux {
+			pins = "gpio16", "gpio17";
+			function = "blsp_uart0";
+			bias-disable;
+		};
+	};
+
+	serial_1_pins: serial_1_pinmux {
+		mux {
+			pins = "gpio8", "gpio9";
+			function = "blsp_uart1";
+			bias-disable;
+		};
+	};
+
+	/*
+	 * 8-bit parallel QPIC NAND (Winbond W29N01GV).
+	 * GPIOs 52, 54 (integrated antenna switch) and 61, 68 (DCA attenuator)
+	 * are intentionally omitted so they remain usable as RF control GPIOs.
+	 */
+	nand_pins: nand_pins {
+		pullups {
+			pins = "gpio53", "gpio58", "gpio59";
+			function = "qpic";
+			bias-pull-up;
+		};
+
+		pulldowns {
+			pins = "gpio55", "gpio56", "gpio57",
+			       "gpio60", "gpio62", "gpio63",
+			       "gpio64", "gpio65", "gpio66",
+			       "gpio67", "gpio69";
+			function = "qpic";
+			bias-pull-down;
+		};
+	};
+
+	/* Power on / release Telit Altair GNSS module at boot */
+	gps-en-hog {
+		gpio-hog;
+		gpios = <23 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "gps-enable";
+	};
+};
+
+&nand {
+	pinctrl-0 = <&nand_pins>;
+	pinctrl-names = "default";
+	status = "okay";
+
+	nand@0 {
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "0:SBL1";
+				reg = <0x0000000 0x0080000>;
+				read-only;
+			};
+
+			partition@80000 {
+				label = "0:MIBIB";
+				reg = <0x0080000 0x0060000>;
+				read-only;
+			};
+
+			partition@e0000 {
+				label = "0:BOOTCONFIG";
+				reg = <0x00e0000 0x0040000>;
+				read-only;
+			};
+
+			partition@120000 {
+				label = "0:QSEE";
+				reg = <0x0120000 0x00a0000>;
+				read-only;
+			};
+
+			partition@1c0000 {
+				label = "0:CDT";
+				reg = <0x01c0000 0x0080000>;
+				read-only;
+			};
+
+			partition@240000 {
+				label = "0:DDRPARAMS";
+				reg = <0x0240000 0x0080000>;
+				read-only;
+			};
+
+			partition@2c0000 {
+				label = "0:APPSBLENV";
+				reg = <0x02c0000 0x0080000>;
+			};
+
+			partition@340000 {
+				label = "0:APPSBL";
+				reg = <0x0340000 0x0100000>;
+				read-only;
+			};
+
+			partition@440000 {
+				label = "0:ART";
+				reg = <0x0440000 0x0080000>;
+				read-only;
+
+				nvmem-layout {
+					compatible = "fixed-layout";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					precal_art_1000: precal@1000 {
+						reg = <0x1000 0x2f20>;
+					};
+
+					precal_art_5000: precal@5000 {
+						reg = <0x5000 0x2f20>;
+					};
+				};
+			};
+
+			partition@4c0000 {
+				label = "rootfs";
+				reg = <0x04c0000 0x7b00000>;
+			};
+		};
+	};
+};
+
+&mdio {
+	status = "okay";
+	pinctrl-0 = <&mdio_pins>;
+	pinctrl-names = "default";
+	reset-gpios = <&tlmm 47 GPIO_ACTIVE_LOW>;
+	reset-delay-us = <2000>;
+};
+
+&gmac {
+	status = "okay";
+};
+
+&switch {
+	status = "okay";
+};
+
+&swport5 {
+	status = "okay";
+	label = "lan";
+};
+
+&wifi0 {
+	/* 2.4 GHz 1x1 management radio (boardId=20) */
+	status = "okay";
+	nvmem-cell-names = "pre-calibration";
+	nvmem-cells = <&precal_art_1000>;
+};
+
+&wifi1 {
+	/* 5 GHz 2x2 MIMO directional backhaul radio (boardId=21) */
+	status = "okay";
+	nvmem-cell-names = "pre-calibration";
+	nvmem-cells = <&precal_art_5000>;
+};

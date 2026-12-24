@@ -1,0 +1,78 @@
+diff --git a/package/boot/uboot-tools/uboot-envtools/files/ipq40xx b/package/boot/uboot-tools/uboot-envtools/files/ipq40xx
+index fc0ac33..5c06eb1 100644
+--- a/package/boot/uboot-tools/uboot-envtools/files/ipq40xx
++++ b/package/boot/uboot-tools/uboot-envtools/files/ipq40xx
+@@ -58,6 +58,9 @@ linksys,whw03)
+ linksys,whw03v2)
+ 	ubootenv_add_uci_config "/dev/mtd6" "0x0" "0x80000" "0x20000"
+ 	;;
++radwin,rw2050-6hc5)
++	ubootenv_add_uci_config "/dev/mtd6" "0x0" "0x40000" "0x20000" "2"
++	;;
+ zyxel,nbg6617)
+ 	ubootenv_add_uci_config "/dev/mtd6" "0x0" "0x10000" "0x10000"
+ 	;;
+diff --git a/target/linux/ipq40xx/base-files/etc/board.d/02_network b/target/linux/ipq40xx/base-files/etc/board.d/02_network
+index 7e8eea3..2995cd4 100644
+--- a/target/linux/ipq40xx/base-files/etc/board.d/02_network
++++ b/target/linux/ipq40xx/base-files/etc/board.d/02_network
+@@ -67,6 +67,7 @@ ipq40xx_setup_interfaces()
+ 	mikrotik,sxtsq-5-ac|\
+ 	netgear,ex6100v2|\
+ 	netgear,ex6150v2|\
++	radwin,rw2050-6hc5|\
+ 	zte,mf282plus)
+ 		ucidef_set_interface_lan "lan"
+ 		;;
+@@ -243,6 +244,10 @@ ipq40xx_setup_macs()
+ 	pakedge,wr-1)
+ 		wan_mac=$(macaddr_add $(get_mac_label) 1)
+ 		;;
++	radwin,rw2050-6hc5)
++		lan_mac=$(mtd_get_mac_ascii "0:ART" "Eth_Mac")
++		label_mac=$lan_mac
++		;;
+ 	esac
+ 
+ 	[ -n "$lan_mac" ] && ucidef_set_interface_macaddr "lan" $lan_mac
+diff --git a/target/linux/ipq40xx/base-files/lib/preinit/05_set_iface_mac_ipq40xx.sh b/target/linux/ipq40xx/base-files/lib/preinit/05_set_iface_mac_ipq40xx.sh
+index 3ba2135..fa5a476 100644
+--- a/target/linux/ipq40xx/base-files/lib/preinit/05_set_iface_mac_ipq40xx.sh
++++ b/target/linux/ipq40xx/base-files/lib/preinit/05_set_iface_mac_ipq40xx.sh
+@@ -26,6 +26,13 @@ preinit_set_mac_address() {
+ 		ip link set dev sw-eth1 address "$base_mac"
+ 		ip link set dev sw-eth2 address $(macaddr_add "$base_mac" 1)
+ 		;;
++	radwin,rw2050-6hc5)
++		base_mac="$(mtd_get_mac_ascii 0:ART Eth_Mac)"
++		[ -n "$base_mac" ] && {
++			ip link set dev eth0 address "$base_mac"
++			ip link set dev lan address "$base_mac"
++		}
++		;;
+ 	teltonika,rutx50)
+ 		# Vendor Bootloader removes nvmem-cells from partition,
+ 		# so this needs to be done here.
+diff --git a/target/linux/ipq40xx/image/generic.mk b/target/linux/ipq40xx/image/generic.mk
+index d1ce7a6..697eeea 100644
+--- a/target/linux/ipq40xx/image/generic.mk
++++ b/target/linux/ipq40xx/image/generic.mk
+@@ -1194,6 +1194,18 @@ define Device/qxwlan_e2600ac-c2
+ endef
+ TARGET_DEVICES += qxwlan_e2600ac-c2
+ 
++define Device/radwin_rw2050-6hc5
++	$(call Device/FitzImage)
++	$(call Device/UbiFit)
++	DEVICE_VENDOR := RADWIN
++	DEVICE_MODEL := RW-2050-6HC5
++	SOC := qcom-ipq4029
++	BLOCKSIZE := 128k
++	PAGESIZE := 2048
++	DEVICE_PACKAGES := kmod-pps-gpio
++endef
++TARGET_DEVICES += radwin_rw2050-6hc5
++
+ define Device/skspruce_wia3300-20
+ 	$(call Device/FitzImage)
+ 	BLOCKSIZE := 64k
