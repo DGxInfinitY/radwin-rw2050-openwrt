@@ -1,15 +1,6 @@
-# RADWIN RW-2050-6HC5 Phase 3 boot initialization
-# Set integrated 5 GHz antenna switch (GPIO 52=0, GPIO 54=1) and
-# DCA digital step attenuator to 0 dB (GPIO 61=0, GPIO 68=0), matching stock load-ko.
-if command -v devmem >/dev/null 2>&1; then
-	devmem 0x01034000 32 0x200
-	devmem 0x01034004 32 0x0
-	devmem 0x01036000 32 0x200
-	devmem 0x01036004 32 0x2
-	devmem 0x0103d000 32 0x200
-	devmem 0x0103d004 32 0x0
-	devmem 0x01044000 32 0x200
-	devmem 0x01044004 32 0x0
-fi
+# RADWIN RW-2050-6HC5 local startup hook
+# RF antenna switch (GPIO 52=0, 54=1), 0 dB DCA attenuator (GPIO 61=0, 68=0),
+# GPS enable (GPIO 23=1), and PoE Dying Gasp input (GPIO 18) are configured
+# directly via DTS gpio-hog nodes before ath10k probes.
 
 exit 0

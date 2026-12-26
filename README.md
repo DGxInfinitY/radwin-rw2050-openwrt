@@ -16,10 +16,11 @@ Boots hands-free from **Bank 2** on power-cycle with **zero `kern.err` messages*
 | :--- | :--- | :--- |
 | **SoC / RAM** | Qualcomm `IPQ4029` (4× Cortex-A7 @ 716 MHz), Samsung `K4B4G1646E-BMMA` (`512 MiB` DDR3L) | **Working** (`491 MiB` usable RAM) |
 | **NAND Flash** | Winbond `W29N01GV/HV` (`128 MiB` SLC QPIC NAND, 10 partitions, `0:ART` read-only) | **Working** (Dual-bank UBI isolated) |
-| **5 GHz Radio (`phy1`)** | Native IPQ4029 `wifi@a800000` + dual Qorvo `QPF4518` FEMs + integrated 22 dBi dual-pol panel | **Working** (2×2 MIMO `VHT-NSS 2`, factory `0:ART` `pre-cal-nvmem`, `bmi_id 0:21`) |
-| **2.4 GHz Radio (`phy0`)** | Native IPQ4029 `wifi@a000000` + integrated PCB trace antenna | **Working** (1×1 AP/STA, factory `0:ART` `pre-cal-nvmem`, `bmi_id 0:20`) |
-| **Ethernet & PoE** | Qualcomm `QCA8072` Gigabit PHY (`swport5` / `lan`) + `MNC G246204CE` + 24V passive PoE (`TI LM5116`) | **Working** (DSA `lan@eth0`, factory `Eth_Mac` loaded from `0:ART`) |
+| **5 GHz Radio (`phy1`)** | Native IPQ4029 `wifi@a800000` + dual Qorvo `QPF4518` FEMs + integrated 22 dBi dual-pol panel | **Working** (2×2 MIMO `VHT-NSS 2`, factory `0:ART` `pre-cal-nvmem`, `bmi_id 0:21`, DTS `gpio-hog` RF switch/DCA, `ath10k` thermal & spectral scan) |
+| **2.4 GHz Radio (`phy0`)** | Native IPQ4029 `wifi@a000000` + integrated PCB trace antenna | **Working** (1×1 AP/STA, factory `0:ART` `pre-cal-nvmem`, `bmi_id 0:20`, `ath10k` thermal) |
+| **Ethernet & PoE** | Qualcomm `QCA8072` Gigabit PHY (`swport5` / `lan`) + `MNC G246204CE` + 24V–56V PoE (`TI LM5116`) | **Working** (DSA `lan@eth0`, factory `Eth_Mac` loaded from `0:ART`, `GPIO 18` Dying Gasp input exposed in DTS) |
 | **GNSS & 1PPS** | Telit `SE868SY-D` (GPS/Galileo/BeiDou/QZSS) + `AMOTECH-RDW1` ceramic patch | **Working** (`GPIO 23` hog enables NMEA 4.10 on `/dev/ttyMSM1` @ 115200 8N1; `GPIO 10` → `/dev/pps0`) |
+| **Watchdog & IRQs** | IPQ4029 Krait WDT0 (`0x0b017000`) + 4-core Cortex-A7 SMP | **Working** (`/dev/watchdog0` via `qcom-wdt`; `irqbalance` distributes Wi-Fi/EDMA/UART IRQs across all 4 cores) |
 | **Bootloader** | Stock `ULCBoot` (`U-Boot 2012.07`, unsigned FIT, `CONFIG_SYS_BOOTM_LEN=8 MiB` bypassed via `FitzImage`) | **Working** (Hands-free Bank 2 boot; Bank 1 untouched) |
 
 > **Hardware Variant Note:** `RW-2050-6HC5` (`HW_Rev=710H`, `FPGA_ID=0`) does **not** contain an Altera FPGA or AD9361 SDR (those are TVWS-only SKUs) and has no populated gyro (`U4`). Both 2.4 GHz and 5 GHz chains are driven directly by mainline `ath10k`. See [docs/HARDWARE.md](docs/HARDWARE.md) for full schematics-level notes, GPIO tables, and macro PCB photos.
@@ -153,10 +154,10 @@ Because tapping the 3 back-side gold UART pads with pogo-pins takes ~15 seconds,
 ## Building From Source (`openwrt-25.12`)
 
 All board support files are exported cleanly under [`openwrt/`](openwrt/):
-- [`openwrt/qcom-ipq4029-rw2050-6hc5.dts`](openwrt/qcom-ipq4029-rw2050-6hc5.dts) — Mainline Linux 6.12 DTS (`chosen { stdout-path }`, non-overlapping `reserved-memory`, 10 MTD partitions with `0:ART` read-only + `nvmem-layout`, `blsp1_uart2` GNSS + `GPIO 23` hog + `GPIO 10` `pps-gpio`, `QCA8072` DSA `lan`)
+- [`openwrt/qcom-ipq4029-rw2050-6hc5.dts`](openwrt/qcom-ipq4029-rw2050-6hc5.dts) — Mainline Linux 6.12 DTS (`chosen { stdout-path }`, non-overlapping `reserved-memory`, 10 MTD partitions with `0:ART` read-only + `nvmem-layout`, `blsp1_uart2` GNSS + `GPIO 23` hog + `GPIO 10` `pps-gpio`, `GPIO 18` PoE Dying Gasp input hog, `GPIO 52/54/61/68` RF antenna switch & 0 dB DCA hogs set prior to `ath10k` probe, `QCA8072` DSA `lan`)
 - [`openwrt/patches/0001-ipq40xx-add-radwin-rw2050-6hc5-support.patch`](openwrt/patches/0001-ipq40xx-add-radwin-rw2050-6hc5-support.patch) — Board profile (`Device/FitzImage` to bypass `ULCBoot`'s hardcoded `8 MiB` `gunzip` limit!), `02_network`, `05_set_iface_mac_ipq40xx.sh`, and `uboot-envtools` config
-- [`openwrt/files/etc/rc.local`](openwrt/files/etc/rc.local) — RF front-end GPIO init (for connectorized SKUs)
-- [`openwrt/radwin_rw2050-6hc5.defconfig`](openwrt/radwin_rw2050-6hc5.defconfig) — Minimal `diffconfig` including `ath10k` (non-CT), `iw-full`, `gpsd`, `chrony`, `pps-tools`, `ubi-utils`, `uboot-envtools`, `gpiod-tools`, `ethtool`
+- [`openwrt/files/etc/rc.local`](openwrt/files/etc/rc.local) — Minimal local startup hook (RF & GPS GPIOs are handled directly in DTS)
+- [`openwrt/radwin_rw2050-6hc5.defconfig`](openwrt/radwin_rw2050-6hc5.defconfig) — Minimal `diffconfig` including `ath10k` (non-CT) with `ATH10K_THERMAL` (`hwmon` °C sensors) + `ATH_SPECTRAL` (5 GHz hardware spectrum scan), `irqbalance`, `iw-full`, `gpsd`, `chrony`, `pps-tools`, `ubi-utils`, `uboot-envtools`, `gpiod-tools`, `ethtool`
 
 ```bash
 # 1. Host prerequisites (Debian / Ubuntu)
@@ -168,7 +169,7 @@ sudo apt update && sudo apt install -y \
 git clone --depth=1 -b openwrt-25.12 https://git.openwrt.org/openwrt/openwrt.git radwin-openwrt
 cd radwin-openwrt
 ./scripts/feeds update packages
-./scripts/feeds install gpsd gpsd-clients chrony pps-tools libgpiod
+./scripts/feeds install gpsd gpsd-clients chrony pps-tools libgpiod irqbalance
 
 # 3. Apply RADWIN RW-2050-6HC5 board support from this repo
 git apply /path/to/this-repo/openwrt/patches/0001-ipq40xx-add-radwin-rw2050-6hc5-support.patch
@@ -209,6 +210,25 @@ Clean compiled binaries (zero `kern.err`, verified live on `RW-2050-6HC5` Bank 2
 - [`docs/HARDWARE.md`](docs/HARDWARE.md) — Complete silicon BOM, macro PCB photos, `HW_Cap` bitmask, `0:ART` layout, GPIO map, and NAND/UBI table
 - [`docs/OPENWRT_PORTING.md`](docs/OPENWRT_PORTING.md) — Detailed `ULCBoot` internals (`CONFIG_SYS_BOOTM_LEN=8 MiB`, `dddas`, dual-bank `ubirename`) and bring-up verification notes
 - [`uart_send.py`](uart_send.py) — Zero-dependency, CRC32-verified, echo-safe UART file transfer utility for stock failsafe (Python 2.7.3)
+
+---
+
+## Radio Compatibility, Narrowband (5 / 10 MHz) & Hardware Extras
+
+### Can OpenWrt-Flashed Units Talk to Unmodified Stock RADWIN Radios?
+- **No (different air interface):** Stock RADWIN firmware replaces 802.11 entirely with a proprietary TDMA/TDD air protocol (`app1/firmware/firmware.bin` + Xenomai `rt_ath10k.ko` + `oduCompIPQLinux`).
+- **OpenWrt-to-OpenWrt & Standard Wi-Fi Compatibility:** Once flashed with OpenWrt, the 5 GHz 2×2 MIMO directional radio runs standard **IEEE 802.11a/n/ac** (`WDS` point-to-point bridges, **802.11s mesh** — `WMI_SERVICE_MESH_11S` enabled — `IBSS`, or AP/STA), so OpenWrt-flashed RADWIN units interoperate seamlessly with each other and with any standard 5 GHz OpenWrt, Ubiquiti, MikroTik, or Wi-Fi device.
+
+### Narrowband Channel Widths (`5 / 7 / 10 / 14 MHz`) on IPQ4029 (`ath10k`)
+- Stock RADWIN's proprietary firmware supports narrow `5 / 7 / 10 / 14 MHz` channels, which are **not** supported by Qualcomm's upstream 802.11ac `QCA4019` `ath10k` firmware (`firmware-5.bin`) or mainline Linux `ath10k` (hardware/firmware supports **`20 / 40 / 80 MHz`**).
+- Even in amateur radio mesh ecosystems such as AREDN, `ipq40xx` (`QCA4019`) radios run standard `20 MHz` channels rather than `5/10 MHz` (which remain specific to legacy `ath9k` silicon).
+- For maximum range and noise immunity on OpenWrt, configure `phy1` for **`20 MHz` (`HT20` / `VHT20`)** in FCC U-NII-3 (`5745–5825 MHz`) with the full calibrated TX power and integrated 22 dBi directional antenna.
+
+### Hardware Extras Unlocked from Stock Firmware Analysis
+- **Calibrated Radio Thermal Sensors (`CONFIG_ATH10K_THERMAL`):** `QCA4019` firmware advertises `WMI_SERVICE_THERM_THROT`; enabling `ATH10K_THERMAL` exposes live °C die temperatures for both 2.4 GHz and 5 GHz radios under `/sys/class/hwmon/` plus automatic thermal throttling inside the sealed radome.
+- **Hardware 5 GHz Spectrum Analyzer (`CONFIG_PACKAGE_ATH_SPECTRAL`):** Exposes raw FFT spectral scan samples via `/sys/kernel/debug/ieee80211/phy1/ath10k/spectral_scan_ctl` so you can sweep 5 GHz interference using the 22 dBi directional panel.
+- **Hardware PoE Dying Gasp (`GPIO 18`):** Exposed as named input `poe-dying-gasp` in the DTS (`~100 ms` capacitor holdup window when powered via standard **48–56V PoE**; stays LOW and inert on 24V passive PoE).
+- **Hardware Watchdog (`/dev/watchdog0`):** IPQ4029 Krait WDT0 (`0x0b017000`) is enabled via `qcom-wdt` for automatic remote recovery.
 
 ---
 

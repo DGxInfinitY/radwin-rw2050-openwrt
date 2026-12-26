@@ -177,6 +177,50 @@
 		output-high;
 		line-name = "gps-enable";
 	};
+
+	/*
+	 * Hardware PoE Dying Gasp comparator (48-56V PoE rail sense; ~100 ms
+	 * holdup window before brownout). Stays LOW on 24V passive PoE.
+	 */
+	poe-dying-gasp-hog {
+		gpio-hog;
+		gpios = <18 GPIO_ACTIVE_HIGH>;
+		input;
+		line-name = "poe-dying-gasp";
+	};
+
+	/*
+	 * Integrated 5 GHz antenna switch (GPIO 52=0, GPIO 54=1) and
+	 * 0 dB Digital Step Attenuator (GPIO 61=0, GPIO 68=0), set before
+	 * ath10k probes wifi1 (replaces stock load-ko / rc.local devmem writes).
+	 */
+	rf-ant-sw0-hog {
+		gpio-hog;
+		gpios = <52 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "rf-ant-sw0";
+	};
+
+	rf-ant-sw1-hog {
+		gpio-hog;
+		gpios = <54 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "rf-ant-sw1";
+	};
+
+	rf-dca-0-hog {
+		gpio-hog;
+		gpios = <61 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "rf-dca-0";
+	};
+
+	rf-dca-1-hog {
+		gpio-hog;
+		gpios = <68 GPIO_ACTIVE_HIGH>;
+		output-low;
+		line-name = "rf-dca-1";
+	};
 };
 
 &nand {

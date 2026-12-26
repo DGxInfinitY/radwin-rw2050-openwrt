@@ -25,6 +25,10 @@ Sanitized hardware documentation derived from offline firmware analysis and live
   - **SPI0 Gyro (`U4`, `st,l3gd20`):** Unpopulated QFN-16 footprint on back of PCB; built-in `st-gyro-spi` driver fails to bind `spi0.0` (matches `HW_Cap` bit 18 = Gyro not supported on `710H`).
   - **SDHCI (`sdhci@7824000`):** Unpopulated; `GPIO 23–33` are repurposed (disable `sdhci` in OpenWrt DTS!).
   - **I2C0 / I2C1:** No devices detected on `i2c-0` (`0x30–0x37`, `0x50–0x5f`); `i2c-1` is floating/unpulled.
+- **RF Front-End Filter Bank Verification (`RfFilterBankMode`):** Disassembly of `CQCA9890::CheckMpciAndRegulationForFilters` and `SetFccFiltersDakotaRev2/Rev3` in stock `oduCompIPQLinux` confirmed that Rev2 (`GPIO 52, 36, 37, 38` bandpass filter bank) and Rev3 (`4910–4990 MHz`) are **inactive** on `RW-2050-6HC5` (`device.ini` sets `RfFilterBankMode=1`). Only the baseline antenna switch (`GPIO 52=0, 54=1`) and 0 dB DCA (`GPIO 61=0, 68=0`) are needed, now configured via DTS `gpio-hog`s before `ath10k` probes.
+- **Thermal & Spectral Capabilities:** `QCA4019` firmware exposes `WMI_SERVICE_THERM_THROT` (`CONFIG_ATH10K_THERMAL` → `/sys/class/hwmon/`), `WMI_SERVICE_PHYERR` (`CONFIG_PACKAGE_ATH_SPECTRAL` → FFT spectrum analyzer), and raw WCSS baseband temp register `0x10854` (used by stock `CQCA9890::ReadModemTemperature`). No external I2C `0x49` (LM75) sensor is populated on `710H`.
+- **Dying Gasp (`GPIO 18`):** Disassembly of `CDakotaPowerFailDyingGasp` (`MaxDyingGaspTimeInMilli=100`) shows `GPIO 18` is wired to a PoE rail-sense comparator that arms **HIGH** on standard **48–56V PoE** and drops **LOW** ~100 ms before brownout. On **24V passive PoE**, `GPIO 18` remains LOW (`0`), which stock firmware treats as `INACTIVE due to PoE` to avoid false triggers.
+- **Hardware Watchdog:** IPQ4029 Krait WDT0 (`0x0b017000`, driven directly by stock `WdogEnable`) is handled natively by mainline `qcom-wdt` (`/dev/watchdog0`).
   - **FPGA & AD9361 SDR:** Not populated on `FPGA_ID=0` (`RW-2050-6HC5`) units.
 
 ---
@@ -101,7 +105,7 @@ Both native IPQ4029 WCSS cores are populated and factory-calibrated in `mtd8` (`
 | **8, 9** | `blsp_uart1` | Alt | GNSS UART (`/dev/ttyMSM1`, 115200 8N1) |
 | **10** | GPIO | Input | **GNSS 1PPS input** (`pps-gpio`) |
 | **16, 17** | `blsp_uart0` | Alt | Console UART (`/dev/ttyMSM0`, 115200 8N1) |
-| **18** | GPIO | Input | Dying Gasp (PoE power-fail sense) |
+| **18** | GPIO | Input | **PoE Dying Gasp** (`poe-dying-gasp` DTS hog; HIGH on 48–56V PoE, drops ~100 ms before power loss; stays LOW on 24V passive PoE) |
 | **23** | GPIO | Output | **GNSS Power / Reset** (active-high enable) |
 | **24, 25, 27–33** | GPIO | Output | Internal lab/debug timing pins (no PCB LEDs populated) |
 | **44, 45, 46** | GPIO | Output | Bit-banged external PLL SPI (`CLK`/`ENX`/`DATA`, SKU-dependent) |
