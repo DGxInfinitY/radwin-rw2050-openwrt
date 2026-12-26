@@ -193,16 +193,16 @@ Outputs:
 
 ---
 
-## Pre-Built Release Binaries (`v0.1.0-openwrt-25.12`)
+## Pre-Built Release Binaries (`v0.2.0-openwrt-25.12`)
 
-Clean compiled binaries (zero `kern.err`, verified live on `RW-2050-6HC5` Bank 2) are attached to the GitHub Release:
+Clean compiled binaries (DTS RF/GPS/Dying-Gasp `gpio-hog`s, `ATH10K_THERMAL` + `ATH_SPECTRAL`, `irqbalance`, zero `kern.err`) are attached to the GitHub Release:
 
 | File | Size | SHA256 |
 | :--- | :---: | :--- |
-| `openwrt-ipq40xx-generic-radwin_rw2050-6hc5-initramfs-zImage.itb` | `10.2 MiB` | `9068322821aa0e92acc0f2b4b34d15ff79af638fa9f11363dca7a29f8a50dd70` |
-| `openwrt-25.12-ipq40xx-radwin_rw2050-6hc5-kernel2-zImage.itb` | `3.5 MiB` | `82f47ffd7f3c73c5ba11328270f209f58ceabd4b8ffe39c603a55a22e2577dec` |
-| `openwrt-25.12-ipq40xx-radwin_rw2050-6hc5-rootfs2.squashfs` | `5.3 MiB` | `9824a07737c10f8e58398c6ae1a32e6270a76bc290ae88d519f7dc297123b005` |
-| `openwrt-ipq40xx-generic-radwin_rw2050-6hc5.manifest` | `4.0 KiB` | `a6d24bcbf20d85d61474b11026ea86b4cfc5fc5a19d7cf647d32afb22ea7aaf6` |
+| `openwrt-ipq40xx-generic-radwin_rw2050-6hc5-initramfs-zImage.itb` | `10.5 MiB` | `df458da451011c8d8b69db5a0e03db8ef652aac1f2ab580d743e1f53e478cbbd` |
+| `openwrt-25.12-ipq40xx-radwin_rw2050-6hc5-kernel2-zImage.itb` | `3.5 MiB` | `116e62da5ccfeccfa7103ca97050f357b23f69833bb7996d239a2a414602a5a7` |
+| `openwrt-25.12-ipq40xx-radwin_rw2050-6hc5-rootfs2.squashfs` | `5.3 MiB` | `66e3b2f99b8452fd4c5997b15850e0c8f11634caea28dd224da2051585795008` |
+| `openwrt-ipq40xx-generic-radwin_rw2050-6hc5.manifest` | `4.1 KiB` | `b0f86a1ed04474a9b7fd70730626f8ccbd039281b1bcc8b77c31653fa0029a85` |
 
 ---
 
